@@ -1,0 +1,24 @@
+{
+  "title": "Crate Cellar",
+  "puzzle": "puzzle.py",
+  "seed": 7,
+  "vary": {
+    "width": [6, 7],
+    "height": [6, 7],
+    "crates": [1, 2, 3],
+    "pillars": [2, 4, 6]
+  },
+  "pack": {
+    "levels": 30,
+    "candidates": 6000,
+    "curve": {"from": 20, "to": 85, "shape": "sawtooth", "period": 6, "drop": 12}
+  },
+  "limits": {
+    "length": [3, 60]
+  },
+  "bands": {
+    "pack.curve_error.mean": [null, 3],
+    "pack.curve_error.max": [null, 8],
+    "level.1.clear.new": [0.6, null]
+  }
+}

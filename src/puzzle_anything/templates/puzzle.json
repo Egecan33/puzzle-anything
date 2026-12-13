@@ -1,0 +1,21 @@
+{
+  "title": "Frost Slide",
+  "puzzle": "puzzle.py",
+  "seed": 1,
+  "vary": {
+    "size": [6, 7, 8, 9],
+    "rocks": [4, 6, 8, 10]
+  },
+  "pack": {
+    "levels": 15,
+    "candidates": 3000,
+    "curve": {"from": 5, "to": 60, "shape": "ramp"}
+  },
+  "limits": {
+    "length": [2, null]
+  },
+  "bands": {
+    "pack.curve_error.mean": [null, 3],
+    "pack.rank_order": [0.9, null]
+  }
+}

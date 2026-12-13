@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "puzzle-anything"
+version = "0.1.0"
+description = "Describe any puzzle. Get levels that are proven solvable, graded for difficulty and ordered on a curve."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Egecan Aktan" }]
+keywords = ["puzzle", "level-design", "procedural-generation", "level-generator", "difficulty", "game-design", "ai-agents", "game-development"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Games/Entertainment :: Puzzle Games",
+  "Topic :: Software Development :: Testing",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/Egecan33/puzzle-anything"
+
+[project.scripts]
+pz = "puzzle_anything.cli:main"
+puzzle-anything = "puzzle_anything.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+puzzle_anything = ["templates/*", "skill/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

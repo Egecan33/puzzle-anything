@@ -1,0 +1,17 @@
+{
+  "title": "Sliding Tiles",
+  "puzzle": "puzzle.py",
+  "seed": 7,
+  "pack": {
+    "levels": 12,
+    "candidates": 160,
+    "curve": {"from": 70, "to": 84, "shape": "ramp"}
+  },
+  "grading": {
+    "max_states": 200000
+  },
+  "bands": {
+    "pack.curve_error.mean": [null, 3],
+    "pack.rank_order": [0.9, null]
+  }
+}

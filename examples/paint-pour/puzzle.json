@@ -1,0 +1,22 @@
+{
+  "title": "Paint Pour",
+  "puzzle": "puzzle.py",
+  "seed": 7,
+  "vary": {
+    "colours": [3, 4, 5],
+    "height": [3, 4],
+    "spare": [1, 2]
+  },
+  "pack": {
+    "levels": 24,
+    "candidates": 4000,
+    "curve": {"from": 0, "to": 75, "shape": "ramp"}
+  },
+  "limits": {
+    "length": [4, 40]
+  },
+  "bands": {
+    "pack.curve_error.mean": [null, 3],
+    "pack.rank_order": [0.95, null]
+  }
+}
