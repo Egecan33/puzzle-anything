@@ -237,11 +237,14 @@ points: [crate pushing](examples/crate-cellar/puzzle.py),
 [tube sorting](examples/paint-pour/puzzle.py),
 [sliding tiles](examples/sliding-tiles/puzzle.py).
 
-## Sibling project
+## Sibling projects
 
 [Balance-Anything](https://github.com/Egecan33/balance-anything) does the
 same job for versus games and their numbers: bots play your rules thousands
 of times and band tests fail the build when balance drifts.
+[Migrate-Anything](https://github.com/Egecan33/migrate-anything) does it for
+ports and rewrites: it records what the old code does and fails the build when
+the new code differs.
 
 ## Roadmap
 
