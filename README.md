@@ -69,8 +69,8 @@ Python 3.10 or newer, standard library only.
 pz skill --install .
 ```
 
-This writes `.claude/skills/puzzle-anything/SKILL.md` and adds a short block
-to `AGENTS.md`, so Claude Code, Codex and other agents that read those files
+This writes `.claude/skills/puzzle-anything/` (the skill and its level-design
+reference) and adds a short block to `AGENTS.md`, so Claude Code, Codex and other agents that read those files
 know the workflow. Then ask in plain words:
 
 > Our tube-sorting game needs 40 levels. Start easy, get hard by level 30, and make sure none of them is impossible.
@@ -79,7 +79,9 @@ know the workflow. Then ask in plain words:
 
 The agent reads your rules, writes `puzzle.py`, runs `pz verify`, agrees the
 curve with you, generates the pack and reports the measured numbers. The
-skill is one short file: [`SKILL.md`](src/puzzle_anything/skill/SKILL.md).
+skill is [`SKILL.md`](src/puzzle_anything/skill/SKILL.md) plus
+[`level-design.md`](src/puzzle_anything/skill/level-design.md): the numbers behind
+curves, teaching levels, lives and timers, with their sources.
 
 ## Three puzzles, measured
 

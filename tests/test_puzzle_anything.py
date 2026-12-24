@@ -1,7 +1,9 @@
 import json
 import math
 import random
+import re
 from collections import deque
+from importlib import resources
 from pathlib import Path
 
 import pytest
@@ -300,6 +302,18 @@ def test_skill_install(tmp_path, capsys):
     assert (tmp_path / ".claude/skills/puzzle-anything/SKILL.md").exists()
     main(["skill", "--install", str(tmp_path)])
     assert (tmp_path / "AGENTS.md").read_text().count("## Puzzle levels") == 1
+
+
+def test_skill_install_brings_every_file_skill_md_links_to(tmp_path):
+    assert main(["skill", "--install", str(tmp_path)]) == 0
+    dest = tmp_path / ".claude/skills/puzzle-anything"
+    links = re.findall(r"\]\(([\w-]+\.md)\)", (dest / "SKILL.md").read_text(encoding="utf-8"))
+    assert "level-design.md" in links
+    shipped = resources.files("puzzle_anything") / "skill"
+    for linked in links:
+        assert (dest / linked).exists(), f"SKILL.md links to {linked}, which was not installed"
+        assert (dest / linked).read_text(encoding="utf-8") == (shipped / linked).read_text(encoding="utf-8")
+    assert not (dest / "AGENTS_BLOCK.md").exists()
 
 
 # ---- the shipped examples ------------------------------------------------------
