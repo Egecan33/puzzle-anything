@@ -2,7 +2,7 @@
 
 What has been run, and what each run shows. Updated with each release.
 
-## Unreleased
+## 0.2.0
 
 | Check | How | Result |
 | --- | --- | --- |

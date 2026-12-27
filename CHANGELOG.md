@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-28
 
 - The agent skill has a level design section: patience as lives, stuck taps, one element per section, teaching levels, timers, with sources in `skill/level-design.md`.
 - `pz skill --install` copies every file of the skill.
