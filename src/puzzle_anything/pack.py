@@ -15,7 +15,11 @@ from .puzzle import Puzzle
 from .solve import GRADING, grade
 
 TOP = {"title", "puzzle", "class", "seed", "params", "vary", "pack", "limits", "bands", "grading", "levels"}
-PACK = {"levels": 20, "candidates": 400, "curve": {}}
+PACK = {"levels": 20, "candidates": 400, "evolve": 0, "curve": {}}
+#: Mutated levels graded before the parents are chosen again. Fixed, so results do not depend on the worker count.
+ROUND = 100
+#: Parents to choose from, nearest to the target first.
+PARENTS = 8
 CURVE = {"from": 10, "to": 80, "shape": "ramp", "period": 5, "drop": 15}
 #: Checked even when ``bands`` does not mention them.
 ALWAYS = {"pack.unsolvable": [0, 0], "pack.ungraded": [0, 0], "pack.duplicates": [0, 0], "pack.outside_limits": [0, 0]}
@@ -136,7 +140,7 @@ def _candidate(cls: type[Puzzle], cfg: dict[str, Any], i: int) -> dict[str, Any]
     puzzle = cls(**params)
     level = puzzle.generate(rng)
     m = grade(puzzle, level, cfg["grading"], seed=str(cfg["seed"]))
-    return {"params": params, "level": level, "key": json.dumps(level, sort_keys=True), **m}
+    return {"params": params, "level": level, "key": json.dumps(level, sort_keys=True), "family": i, **m}
 
 
 def _chunk(job: tuple) -> list[dict[str, Any]]:
@@ -156,9 +160,68 @@ def candidates(cfg: dict[str, Any], count: int, workers: int | None = None) -> l
         return [c for part in pool.map(_chunk, jobs) for c in part]
 
 
-def tally(cands: list[dict[str, Any]], limits: dict[str, list]) -> dict[str, int]:
-    """What a random generator actually produces."""
-    seen: set[str] = set()
+def _mutant(job: tuple) -> dict[str, Any]:
+    cfg, parent, seed = job
+    puzzle = load_puzzle_class(cfg["puzzle"], cfg["class"])(**parent["params"])
+    level = puzzle.mutate(parent["level"], random.Random(seed))
+    m = grade(puzzle, level, cfg["grading"], seed=str(cfg["seed"]))
+    return {"params": parent["params"], "level": level, "key": json.dumps(level, sort_keys=True),
+            "family": parent["family"], **m}
+
+
+def has_mutate(cls: type[Puzzle]) -> bool:
+    return cls.mutate is not Puzzle.mutate
+
+
+def evolve(cfg: dict[str, Any], cands: list[dict[str, Any]], count: int, workers: int | None = None) -> list[dict[str, Any]]:
+    """Mutate good levels towards the parts of the curve ``cands`` serves worst.
+
+    Each round finds how far every slot of the pack is from its target, picks
+    slots in proportion to that gap, and changes a level near the target. The
+    children join the pool, so the next round can start from them. Stops early
+    when every slot is on target. Does not depend on ``workers``.
+    """
+    if not has_mutate(load_puzzle_class(cfg["puzzle"], cfg["class"])):
+        raise ConfigError("pack.evolve needs a mutate(level, rng) method on the puzzle: return a copy of the level "
+                          "with one small change")
+    workers = workers or min(8, os.cpu_count() or 1)
+    want = targets(cfg["pack"]["levels"], cfg["pack"]["curve"])
+    made: list[dict[str, Any]] = []
+    pool = ProcessPoolExecutor(workers) if workers > 1 else None
+    try:
+        while len(made) < count:
+            usable = _usable(cands + made, cfg["limits"])
+            gaps = [abs(c["difficulty"] - t) for c, t in zip(pick(cands + made, cfg), want)]
+            if not any(gaps):
+                break
+            parents: dict[int, list[dict[str, Any]]] = {}
+            jobs = []
+            for i in range(len(made), min(count, len(made) + ROUND)):
+                rng = random.Random(f"{cfg['seed']}:evolve:{i}")
+                slot = rng.choices(range(len(want)), weights=gaps)[0]
+                if slot not in parents:
+                    parents[slot] = _nearest_families(usable, want[slot], PARENTS)
+                jobs.append((cfg, rng.choice(parents[slot]), f"{cfg['seed']}:mutate:{i}"))
+            made += pool.map(_mutant, jobs, chunksize=4) if pool else map(_mutant, jobs)
+    finally:
+        if pool:
+            pool.shutdown()
+    return made
+
+
+def _nearest_families(usable: list[dict[str, Any]], target: float, n: int) -> list[dict[str, Any]]:
+    """The level nearest to ``target`` from each of the ``n`` nearest families."""
+    out: dict[int, dict[str, Any]] = {}
+    for c in sorted(usable, key=lambda c: (abs(c["difficulty"] - target), c["length"])):
+        out.setdefault(c["family"], c)
+        if len(out) == n:
+            break
+    return list(out.values())
+
+
+def tally(cands: list[dict[str, Any]], limits: dict[str, list], earlier: list[dict[str, Any]] = ()) -> dict[str, int]:
+    """What a generator actually produces. A level already in ``earlier`` counts as a duplicate."""
+    seen: set[str] = {c["key"] for c in earlier}
     t = {"tried": len(cands), "unsolvable": 0, "too_big": 0, "outside_limits": 0, "duplicates": 0, "usable": 0}
     for c in cands:
         if c["status"] == "unsolvable":
@@ -175,24 +238,34 @@ def tally(cands: list[dict[str, Any]], limits: dict[str, list]) -> dict[str, int
     return t
 
 
-def pick(cands: list[dict[str, Any]], cfg: dict[str, Any]) -> list[dict[str, Any]]:
-    """Choose one usable level per slot, each as close to its target difficulty as possible."""
+def _usable(cands: list[dict[str, Any]], limits: dict[str, list]) -> list[dict[str, Any]]:
     seen: set[str] = set()
     pool = []
     for c in cands:
-        if c["status"] == "ok" and c["key"] not in seen and within_limits(c, cfg["limits"]):
+        if c["status"] == "ok" and c["key"] not in seen and within_limits(c, limits):
             pool.append(c)
         seen.add(c["key"])
+    return pool
+
+
+def pick(cands: list[dict[str, Any]], cfg: dict[str, Any]) -> list[dict[str, Any]]:
+    """Choose one usable level per slot, each as close to its target difficulty as possible.
+
+    Levels mutated from the same random level look alike, so a pack takes at
+    most one from each family.
+    """
+    pool = _usable(cands, cfg["limits"])
     want = targets(cfg["pack"]["levels"], cfg["pack"]["curve"])
-    if len(pool) < len(want):
-        raise ConfigError(f"only {len(pool)} usable levels out of {len(cands)} tried, {len(want)} needed: "
+    found = len({c["family"] for c in pool})
+    if found < len(want):
+        raise ConfigError(f"only {found} usable levels out of {len(cands)} tried, {len(want)} needed: "
                           "raise pack.candidates, loosen limits, or widen vary")
     chosen: dict[int, dict[str, Any]] = {}
     # Fill the extremes first: hard and easy levels are the scarce ones.
     mid = sum(want) / len(want)
     for slot in sorted(range(len(want)), key=lambda i: -abs(want[i] - mid)):
         best = min(pool, key=lambda c: (abs(c["difficulty"] - want[slot]), c["length"]))
-        pool.remove(best)
+        pool = [c for c in pool if c["family"] != best["family"]]
         chosen[slot] = best
     return [chosen[i] for i in range(len(want))]
 

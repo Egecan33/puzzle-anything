@@ -94,6 +94,6 @@ Above a threshold every order wins. Below it, find k*, the smallest capacity tha
 
 - Backward search from the solved state yields only solvable levels; Taylor & Parberry keep the farthest state ([2011](https://ianparberry.com/techreports/LARC-2011-01.pdf)). For escape puzzles, insert pieces in reverse removal order, each with a clear path [derived].
 - Generate and test: keep `generate` naive and let the solver decide, as Tatham's generators do ([Tatham, accessed 2026](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/devel/writing.html)).
-- Hard levels are rare: across 476,118 6×6 Rush Hour puzzles the commonest optimal length is 11 and the longest 51 ([Fogleman, 2018](https://www.michaelfogleman.com/rush/)) [measured]. Raise `pack.candidates` or add parameters.
+- Hard levels are rare: across 476,118 6×6 Rush Hour puzzles the commonest optimal length is 11 and the longest 51 ([Fogleman, 2018](https://www.michaelfogleman.com/rush/)) [measured]. Write `mutate` and set `pack.evolve`, raise `pack.candidates`, or add parameters.
 - Plot an expressive range (`length` against `difficulty`) and grow the sample until it stops changing; it shows bias, not variety ([Shaker, Smith & Yannakakis, 2016](http://pcgbook.com/chapter12.pdf)).
 - Models propose, solvers decide: a fine-tuned GPT-2 met a requested Sokoban solution length 17% of the time ([Todd et al., 2023](https://arxiv.org/abs/2302.05817)) [measured]. Run every model-made level through `pz check`.

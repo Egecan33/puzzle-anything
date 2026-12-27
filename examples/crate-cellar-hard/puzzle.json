@@ -1,0 +1,25 @@
+{
+  "title": "Crate Cellar, hard rooms",
+  "puzzle": "../crate-cellar/puzzle.py",
+  "seed": 7,
+  "vary": {
+    "width": [6, 7],
+    "height": [6, 7],
+    "crates": [1, 2, 3],
+    "pillars": [2, 4, 6]
+  },
+  "pack": {
+    "levels": 20,
+    "candidates": 3000,
+    "evolve": 3000,
+    "curve": {"from": 60, "to": 96, "shape": "ramp"}
+  },
+  "limits": {
+    "length": [3, 60]
+  },
+  "bands": {
+    "pack.curve_error.mean": [null, 1],
+    "pack.curve_error.max": [null, 4],
+    "pack.rank_order": [0.95, null]
+  }
+}

@@ -146,7 +146,8 @@ def frames_for(puzzle_cls, graded_level: dict[str, Any]) -> tuple[list[list[str]
 
 
 def render(cfg: dict[str, Any], puzzle_cls, graded: list[dict[str, Any]], metrics: dict[str, float],
-           rows: list[dict[str, Any]], want: list[float], tally: dict[str, int] | None = None) -> str:
+           rows: list[dict[str, Any]], want: list[float], tally: dict[str, int] | None = None,
+           evolved: dict[str, int] | None = None) -> str:
     failed = sum(r["status"] != "pass" for r in rows)
     verdict = "All checks pass" if not failed else f"{failed} check{'s' if failed != 1 else ''} failing"
     tiles = [
@@ -171,10 +172,12 @@ def render(cfg: dict[str, Any], puzzle_cls, graded: list[dict[str, Any]], metric
     body.append('<h2>Checks</h2><div class="card scroll"><table><tr><th>Status</th><th>Metric</th><th class="num">Measured</th>'
                 f'<th class="num">Band</th></tr>{tr}</table></div>')
     if tally:
-        cells = "".join(f"<td class='num'>{tally[k]:,}</td>" for k in ("tried", "unsolvable", "too_big", "duplicates", "outside_limits", "usable"))
+        made = [(tally, "random")] + ([(evolved, "mutated")] if evolved else [])
+        cells = "".join("<tr>" + "".join(f"<td class='num'>{t[k]:,}{' ' + kind if evolved and k == 'tried' else ''}</td>" for k in (
+            "tried", "unsolvable", "too_big", "duplicates", "outside_limits", "usable")) + "</tr>" for t, kind in made)
         body.append('<h2>What the random generator produced</h2><div class="card scroll"><table><tr><th class="num">Tried</th>'
                     '<th class="num">Unsolvable</th><th class="num">Too big to solve</th><th class="num">Duplicates</th>'
-                    f'<th class="num">Outside limits</th><th class="num">Usable</th></tr><tr>{cells}</tr></table></div>')
+                    f'<th class="num">Outside limits</th><th class="num">Usable</th></tr>{cells}</table></div>')
     cards, data = [], []
     for i, g in enumerate(graded):
         frames, said = frames_for(puzzle_cls, g)
