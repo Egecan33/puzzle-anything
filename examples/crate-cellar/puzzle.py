@@ -46,6 +46,15 @@ class CrateCellar(Puzzle):
             rows.append(row)
         return {"rows": rows}
 
+    def mutate(self, level, rng):
+        """Swap two different cells of the room: a pillar, crate, spot or the player changes places."""
+        rows = [list(row) for row in level["rows"]]
+        inner = [(x, y) for y in range(1, len(rows) - 1) for x in range(1, len(rows[0]) - 1)]
+        ax, ay = rng.choice(inner)
+        bx, by = rng.choice([(x, y) for x, y in inner if rows[y][x] != rows[ay][ax]])
+        rows[ay][ax], rows[by][bx] = rows[by][bx], rows[ay][ax]
+        return {"rows": ["".join(row) for row in rows]}
+
     def start(self, level):
         rows = level["rows"]
         self.walls = {(x, y) for y, row in enumerate(rows) for x, c in enumerate(row) if c == "#"}

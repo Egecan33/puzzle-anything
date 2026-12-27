@@ -8,7 +8,7 @@ import pytest
 
 from puzzle_anything import Puzzle
 from puzzle_anything.cli import main
-from puzzle_anything.pack import (ConfigError, candidates, check_bands, grade_pack, load, load_levels,
+from puzzle_anything.pack import (ConfigError, candidates, check_bands, evolve, grade_pack, load, load_levels,
                                   load_puzzle_class, pack_metrics, pick, rank_correlation, tally, targets)
 from puzzle_anything.solve import DEAD, clear_rate, difficulty, explore, grade, solution
 from puzzle_anything.verify import verify
@@ -258,6 +258,76 @@ def test_verify_flags_unknown_names(tmp_path):
     assert rows[0]["status"] == "fail" or rows[-1]["status"] == "fail"
 
 
+# ---- evolving harder levels ------------------------------------------------------
+
+
+STRETCH = GOOD + """
+    def mutate(self, level, rng):
+        return {**level, "length": max(3, level["length"] + rng.choice([-1, 2, 4]))}
+"""
+STEEP = {"seed": 5, "vary": {"length": [3, 4, 5, 6, 7, 8]},
+         "pack": {"levels": 4, "candidates": 40, "evolve": 120, "curve": {"from": 0, "to": 65}}}
+
+
+def test_evolve_reaches_a_target_the_generator_cannot(tmp_path):
+    cfg = load(write_project(tmp_path, STRETCH, STEEP))
+    cands = candidates(cfg, 40, workers=1)
+    children = evolve(cfg, cands, 120, workers=1)
+    before = pack_metrics(cfg, pick(cands, cfg))
+    after = pack_metrics(cfg, pick(cands + children, cfg))
+    assert before["pack.curve_error.max"] > 15
+    assert after["pack.curve_error.max"] < 5
+
+
+def test_evolve_does_not_depend_on_workers(tmp_path):
+    cfg = load(write_project(tmp_path, STRETCH, STEEP))
+    cands = candidates(cfg, 40, workers=1)
+    assert evolve(cfg, cands, 110, workers=1) == evolve(cfg, cands, 110, workers=3)
+
+
+def test_a_pack_holds_one_level_per_family(tmp_path):
+    cfg = load(write_project(tmp_path, STRETCH, STEEP))
+    cands = candidates(cfg, 40, workers=1)
+    children = evolve(cfg, cands, 120, workers=1)
+    assert len({c["family"] for c in children}) < len(children)
+    families = [c["family"] for c in pick(cands + children, cfg)]
+    assert len(set(families)) == len(families)
+
+
+def test_evolve_needs_mutate(tmp_path):
+    cfg = load(write_project(tmp_path, GOOD, STEEP))
+    with pytest.raises(ConfigError, match="mutate"):
+        evolve(cfg, candidates(cfg, 40, workers=1), 10, workers=1)
+    failed = [r for r in verify(cfg) if r["status"] == "fail"]
+    assert [r["check"] for r in failed] == ["mutate"]
+
+
+@pytest.mark.parametrize("body,message", [
+    ('level["length"] += 1\n        return dict(level)', "changed the level it was given"),
+    ('return {**level, "length": __import__("random").randint(3, 10**6)}', "same seed"),
+    ('return {**level, "tags": (1, 2)}', "JSON"),
+    ('return {"start": 0}', "KeyError"),
+])
+def test_verify_catches_a_broken_mutate(tmp_path, body, message):
+    src = GOOD + "\n    def mutate(self, level, rng):\n        " + body + "\n"
+    failed = [r for r in verify(load(write_project(tmp_path, src))) if r["status"] == "fail"]
+    assert [r["check"] for r in failed] == ["mutate"] and message in failed[0]["detail"]
+
+
+def test_verify_accepts_a_sound_mutate(tmp_path):
+    rows = {r["check"]: r["status"] for r in verify(load(write_project(tmp_path, STRETCH, STEEP)))}
+    assert rows["mutate"] == "ok" and "fail" not in rows.values()
+
+
+def test_cli_generate_reports_the_evolved_levels(tmp_path, capsys):
+    proj = write_project(tmp_path, STRETCH, {**STEEP, "pack": {**STEEP["pack"], "evolve": 0}})
+    assert main(["generate", str(proj), "--workers", "1"]) == 0
+    assert "mutated levels" not in capsys.readouterr().out
+    assert main(["generate", str(proj), "--workers", "1", "--evolve", "60"]) == 0
+    assert "60 mutated levels" in capsys.readouterr().out
+    assert "60 mutated" in (proj / ".puzzle" / "report.html").read_text()
+
+
 # ---- the command line ----------------------------------------------------------
 
 
@@ -311,7 +381,7 @@ def test_example_model_is_sound(name):
     assert not [r for r in rows if r["status"] == "fail"], rows
 
 
-@pytest.mark.parametrize("name", ["crate-cellar", "paint-pour"])
+@pytest.mark.parametrize("name", ["crate-cellar", "crate-cellar-hard", "paint-pour"])
 def test_shipped_pack_passes_its_own_checks(name):
     cfg, _ = model(name)
     graded = grade_pack(cfg, load_levels(cfg), workers=1)

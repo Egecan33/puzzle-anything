@@ -18,16 +18,45 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from puzzle_anything.pack import candidates, load, load_levels, pack_metrics, pick, tally, to_entry  # noqa: E402
+from puzzle_anything.pack import candidates, evolve, load, load_levels, pack_metrics, pick, tally, to_entry  # noqa: E402
 from puzzle_anything.report import fmt  # noqa: E402
 
-EXAMPLES = ["crate-cellar", "paint-pour", "sliding-tiles"]
+EXAMPLES = ["crate-cellar", "crate-cellar-hard", "paint-pour", "sliding-tiles"]
 ROWS = [("pack.unsolvable", "Unsolvable levels"), ("pack.curve_error.mean", "Mean distance from the curve"),
         ("pack.curve_error.max", "Worst distance from the curve"), ("pack.rank_order", "Rank order (1 = always in order)")]
 
 
+def same_as_shipped(cfg: dict, chosen: list[dict]) -> bool:
+    stored = [{k: e[k] for k in ("params", "level")} for e in load_levels(cfg)]
+    fresh = [{k: to_entry(c)[k] for k in ("params", "level")} for c in chosen]
+    return stored == fresh
+
+
+def evolve_table(cfg: dict) -> tuple[str, bool]:
+    """The same number of tries spent two ways: all random, or random first and then mutated."""
+    first, extra = cfg["pack"]["candidates"], cfg["pack"]["evolve"]
+    cands = candidates(cfg, first + extra)  # the first `first` of these are what `pz generate` starts from
+    start = cands[:first]
+    children = evolve(cfg, start, extra)
+    chosen = pick(start + children, cfg)
+    a, b = pack_metrics(cfg, pick(cands, cfg)), pack_metrics(cfg, chosen)
+    lines = [f"| {cfg['pack']['levels']} levels, {first + extra:,} tries | All random | {first:,} random, then {extra:,} mutated |",
+             "| --- | --- | --- |"]
+    for key, label in [("pack.curve_error.mean", "Mean distance from the curve"),
+                       ("pack.curve_error.max", "Worst distance from the curve"),
+                       ("pack.difficulty.max", "Hardest level in the pack")]:
+        lines.append(f"| {label} | {fmt(key, a[key])} | {fmt(key, b[key])} |")
+    rest, bred = tally(cands[first:], cfg["limits"], start), tally(children, cfg["limits"], start)
+    share = lambda t: f"{100 * t['usable'] / t['tried']:.0f}%"
+    lines.append(f"| Usable levels in the last {extra:,} tries | {share(rest)} | {share(bred)} |")
+    lines += ["", f"Target curve {cfg['pack']['curve']['from']:g} to {cfg['pack']['curve']['to']:g}, seed {cfg['seed']}."]
+    return "\n".join(lines), same_as_shipped(cfg, chosen)
+
+
 def table(name: str) -> tuple[str, bool]:
     cfg = load(ROOT / "examples" / name)
+    if cfg["pack"]["evolve"]:
+        return evolve_table(cfg)
     n = cfg["pack"]["levels"]
     cands = candidates(cfg, cfg["pack"]["candidates"])
     raw = pack_metrics(cfg, cands[:n])
@@ -46,9 +75,7 @@ def table(name: str) -> tuple[str, bool]:
     lines.append(f"{t['tried']:,} random levels tried, seed {cfg['seed']}: {t['unsolvable']:,} unsolvable "
                  f"({100 * t['unsolvable'] / t['tried']:.0f}%), {t['duplicates']:,} duplicates, "
                  f"{t['outside_limits']:,} outside limits, {t['usable']:,} usable.")
-    stored = [{k: e[k] for k in ("params", "level")} for e in load_levels(cfg)]
-    fresh = [{k: to_entry(c)[k] for k in ("params", "level")} for c in chosen]
-    return "\n".join(lines), stored == fresh
+    return "\n".join(lines), same_as_shipped(cfg, chosen)
 
 
 def main() -> int:

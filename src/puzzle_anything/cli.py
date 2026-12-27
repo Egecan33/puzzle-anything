@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
-from .pack import (ConfigError, candidates, check_bands, grade_pack, load, load_levels, load_puzzle_class,
+from .pack import (ConfigError, candidates, check_bands, evolve, grade_pack, load, load_levels, load_puzzle_class,
                    pack_metrics, pick, save_levels, tally, targets, to_entry)
 from .report import band_text, fmt, render
 from .verify import verify as run_verify
@@ -42,24 +42,24 @@ def _level_rows(graded: list[dict[str, Any]], want: list[float]) -> str:
     return _table(body, ["level", "target", "difficulty", "moves", "positions", "dead ends", "new clears", "expert clears"])
 
 
-def _tally_line(t: dict[str, int]) -> str:
+def _tally_line(t: dict[str, int], kind: str = "random") -> str:
     share = lambda k: f"{100 * t[k] / t['tried']:.0f}%"
-    return (f"{t['tried']:,} random levels: {share('unsolvable')} unsolvable, {t['too_big']:,} too big to solve, "
+    return (f"{t['tried']:,} {kind} levels: {share('unsolvable')} unsolvable, {t['too_big']:,} too big to solve, "
             f"{t['duplicates']:,} duplicates, {t['outside_limits']:,} outside limits, {t['usable']:,} usable")
 
 
-def _finish(cfg, cls, graded, a, t=None) -> int:
+def _finish(cfg, cls, graded, a, t=None, evolved=None) -> int:
     want = targets(len(graded), cfg["pack"]["curve"])
     metrics = pack_metrics(cfg, graded)
     rows = check_bands(metrics, cfg["bands"])
     out_dir = Path(cfg["dir"]) / ".puzzle"
     out_dir.mkdir(exist_ok=True)
-    result = {"title": cfg["title"], "seed": cfg["seed"], "metrics": metrics, "bands": rows, "generator": t,
-              "levels": [{k: v for k, v in g.items() if k not in ("key", "level")} for g in graded]}
+    result = {"title": cfg["title"], "seed": cfg["seed"], "metrics": metrics, "bands": rows, "generator": t, "evolved": evolved,
+              "levels": [{k: v for k, v in g.items() if k not in ("key", "level", "family")} for g in graded]}
     (out_dir / "results.json").write_text(json.dumps(result, indent=1), encoding="utf-8")
     report = Path(a.report) if a.report else out_dir / "report.html"
     report.parent.mkdir(parents=True, exist_ok=True)
-    report.write_text(render(cfg, cls, graded, metrics, rows, want, t), encoding="utf-8")
+    report.write_text(render(cfg, cls, graded, metrics, rows, want, t, evolved), encoding="utf-8")
     failed = any(r["status"] != "pass" for r in rows)
     if a.json:
         print(json.dumps(result))
@@ -96,15 +96,20 @@ def cmd_generate(a) -> int:
         cfg["pack"]["levels"] = a.levels
     if a.candidates:
         cfg["pack"]["candidates"] = a.candidates
+    if a.evolve is not None:
+        cfg["pack"]["evolve"] = a.evolve
     cls = load_puzzle_class(cfg["puzzle"], cfg["class"])
     began = time.time()
     cands = candidates(cfg, cfg["pack"]["candidates"], a.workers)
     t = tally(cands, cfg["limits"])
-    chosen = pick(cands, cfg)
+    children = evolve(cfg, cands, cfg["pack"]["evolve"], a.workers) if cfg["pack"]["evolve"] else []
+    evolved = tally(children, cfg["limits"], cands) if children else None
+    chosen = pick(cands + children, cfg)
     save_levels(cfg, [to_entry(c) for c in chosen])
     if not a.json:
-        print(f"{cfg['title']}: {_tally_line(t)} ({time.time() - began:.1f}s)\nWrote {len(chosen)} levels to {cfg['levels']}\n")
-    return _finish(cfg, cls, chosen, a, t)
+        print(f"{cfg['title']}: {_tally_line(t)}" + (f"\n  then {_tally_line(evolved, 'mutated')}" if evolved else "")
+              + f" ({time.time() - began:.1f}s)\nWrote {len(chosen)} levels to {cfg['levels']}\n")
+    return _finish(cfg, cls, chosen, a, t, evolved)
 
 
 def cmd_check(a) -> int:
@@ -179,6 +184,7 @@ def build_parser() -> argparse.ArgumentParser:
     common(s)
     s.add_argument("--levels", type=int, help="levels in the pack")
     s.add_argument("--candidates", type=int, help="random levels to try")
+    s.add_argument("--evolve", type=int, help="mutated levels to try after the random ones (needs mutate)")
     s.add_argument("--seed", help="override the seed")
     s.set_defaults(fn=cmd_generate)
 
