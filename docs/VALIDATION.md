@@ -12,6 +12,7 @@ What has been run, and what each run shows. Updated with each release.
 | One level per family | Families of the levels in an evolved pack | all different |
 | `mutate` checks | `pz verify` against a `mutate` that edits its input, uses unseeded randomness, returns data that is not JSON-safe, or drops a needed field | each rejected by the `mutate` check |
 | Missing `mutate` | `pack.evolve` set on a puzzle without the method | `pz verify` fails and evolving stops with a message |
+| Skill install | `pz skill --install` into an empty folder | every file `SKILL.md` links to is there and matches the shipped one |
 
 ## 0.1.0
 

@@ -143,16 +143,18 @@ def cmd_show(a) -> int:
 
 
 def cmd_skill(a) -> int:
-    text = (resources.files("puzzle_anything") / "skill" / "SKILL.md").read_text(encoding="utf-8")
+    skill = resources.files("puzzle_anything") / "skill"
     if not a.install:
-        print(text)
+        print((skill / "SKILL.md").read_text(encoding="utf-8"))
         return 0
     dest = Path(a.install) / ".claude" / "skills" / "puzzle-anything"
     dest.mkdir(parents=True, exist_ok=True)
-    (dest / "SKILL.md").write_text(text, encoding="utf-8")
-    print(f"Installed {dest}/SKILL.md")
+    for f in sorted(skill.iterdir(), key=lambda f: f.name):
+        if f.is_file() and f.name != "AGENTS_BLOCK.md":
+            (dest / f.name).write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
+            print(f"Installed {dest}/{f.name}")
     agents = Path(a.install) / "AGENTS.md"
-    block = (resources.files("puzzle_anything") / "skill" / "AGENTS_BLOCK.md").read_text(encoding="utf-8")
+    block = (skill / "AGENTS_BLOCK.md").read_text(encoding="utf-8")
     existing = agents.read_text(encoding="utf-8") if agents.exists() else ""
     if "puzzle-anything" not in existing:
         agents.write_text((existing.rstrip() + "\n\n" if existing else "") + block, encoding="utf-8")

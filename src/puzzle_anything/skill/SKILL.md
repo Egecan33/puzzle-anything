@@ -40,8 +40,20 @@ If the game is versus or its numbers (damage, costs, drop rates) are the questio
 - `difficulty` (0-100): the share of moves a player must get right to clear the level half the time, with `grading.patience` wasted moves allowed (default 6). 0 means random tapping clears it.
 - `length`: moves in the shortest solution (exact). `traps`: share of reachable positions with no way to win.
 - `clear.new`, `clear.regular`, `clear.expert`: clear rates of players who get 60%, 80% and 95% of moves right.
-- `pack.curve_error.mean` / `.max`: distance between measured difficulty and the curve. `pack.rank_order`: 1 when levels get harder exactly in the order asked.
+- `pack.curve_error.mean` / `.max`: distance between measured difficulty and the curve. `pack.rank_order`: rank correlation between the curve's targets and measured difficulty, drops included, so it can be banded on a sawtooth; 1 when levels follow the curve's order exactly.
 - `pack.unsolvable`, `pack.ungraded`, `pack.duplicates`, `pack.outside_limits` are always required to be 0.
+
+## Level design
+
+Settings and checks that decide whether a pack plays the way its curve says. Numbers and sources: [level-design.md](level-design.md), next to this file (also at https://github.com/Egecan33/puzzle-anything/blob/main/src/puzzle_anything/skill/level-design.md).
+
+- **`grading.patience` is what the game forgives.** Lives: the mistakes a player can make and still clear (3 hearts, one lost per mistake: 2). Move limit: the spare moves, so each level's limit is `length + patience`. Keep lives, counters and clocks out of the state: positions with no lives left count as dead ends, which inflates `traps` and the state count.
+- **When pieces only ever leave the board** (arrow, escape, tap-away), there are no dead ends and every legal move is right, so `difficulty` reads 0. Add a tap on a stuck piece as a move that leaves the position unchanged; the tool then counts it against patience.
+- **One pack per section, one new element per section.** `vary` and the curve apply to a whole pack, so give each section its own folder (`pz init`), add one element to what the earlier sections use, and join the packs in the game. Start each section low on the curve (`curve.from`): its first levels teach the new element. Bands count levels within each pack: `level.1` is the pack's first level, not the game's. Commercial puzzles add an element about every 8 levels in one published teardown (level-design.md): say so when your sections are much longer.
+- **A teaching level must need its element.** Grade it again with the element taken out (a copy of the level, or a switch in `puzzle.py`). If `length` and `difficulty` do not change, the element is decoration: use another level.
+- **The simulated players know every rule from level 1.** A level that introduces an element is harder for people than its `difficulty` says. Check those levels on people's first attempts before the rest.
+- **`difficulty` ranks levels; it is not a pass rate.** Turn it into one only with a fit to player data, tested on levels left out of the fit. Compare with people on first attempts only, give each clear rate an interval, and pool levels into blocks when testers are few.
+- **The tool has no clock.** Treat a timer as a move budget: `T = r + t × (length + patience)`, where `t` is the seconds per move of slow players in a pilot and `r` the time to read the board. Count timeouts apart from other failures.
 
 ## Rules
 

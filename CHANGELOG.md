@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The agent skill has a level design section: patience as lives, stuck taps, one element per section, teaching levels, timers, with sources in `skill/level-design.md`.
+- `pz skill --install` copies every file of the skill.
 - `pack.evolve` and `pz generate --evolve N`: after the random levels, change usable ones towards the parts of the curve they miss. Needs the new optional `mutate(level, rng)` method; packs without it are unchanged.
 - A pack takes at most one level from each family of mutated levels.
 - `pz verify` checks `mutate`: same seed, same change; the original left untouched; JSON-safe; the result can be started.
