@@ -65,6 +65,14 @@ class Puzzle:
 
     # ---- optional hooks -------------------------------------------------
 
+    def mutate(self, level: Any, rng: random.Random) -> Any:
+        """Return a copy of ``level`` with one small random change; never edit ``level`` itself.
+
+        Needed only for ``pack.evolve``. As with ``generate``, the result may
+        be unsolvable or pointless: the tool finds out and drops it.
+        """
+        raise NotImplementedError
+
     def lost(self, state: Hashable) -> bool:
         """True when the position can be seen at a glance to be unwinnable.
 

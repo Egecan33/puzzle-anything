@@ -15,6 +15,17 @@ levels is hard and specific to each puzzle. Writing one that scatters pieces
 is five lines. Filtering thousands of random levels through an exact solver
 is cheap, so the tool asks for the easy generator and does the filtering.
 
+**Mutation for the levels random misses.** `pack.evolve` spends extra tries on
+changed copies of usable levels. Before each round of 100 the pack is fitted
+as if it were final; a slot is then drawn with a chance proportional to its
+distance from the target, and its parent comes from the eight nearest
+families. Children join the pool, so hard levels are reached in steps. The
+author writes only `mutate`, one small random change, and may be as naive
+there as in `generate`. The round size is fixed so that the number of worker
+processes cannot change the result. A family is everything descended from one
+random level; one level per family goes into a pack, because a level and its
+child differ by a single change.
+
 **Exhaustive search.** A level is explored breadth first until every
 reachable position is known. This gives exact answers (shortest solution,
 unwinnable positions, the right move everywhere) and needs no heuristic from

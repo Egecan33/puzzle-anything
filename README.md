@@ -106,6 +106,26 @@ arrival. · [Live report](https://egecan33.github.io/puzzle-anything/reports/cra
 6,000 random levels tried, seed 7: 5,333 unsolvable (89%), 0 duplicates, 38 outside limits, 629 usable.
 <!-- /numbers:crate-cellar -->
 
+### Harder than random: change the good levels
+
+Random rooms rarely come out very hard, so the top of a steep curve has few
+levels to choose from. Give the puzzle a `mutate` method that makes one
+small change (here, two cells of the room swap places) and set `pack.evolve`.
+After the random levels, the tool keeps changing the ones closest to the
+worst-served targets and solves every result like any other level.
+[`examples/crate-cellar-hard`](examples/crate-cellar-hard) uses the crate rules above. · [Live report](https://egecan33.github.io/puzzle-anything/reports/crate-cellar-hard.html)
+
+<!-- numbers:crate-cellar-hard -->
+| 20 levels, 6,000 tries | All random | 3,000 random, then 3,000 mutated |
+| --- | --- | --- |
+| Mean distance from the curve | 1.07 | 0.24 |
+| Worst distance from the curve | 5.7 | 2.2 |
+| Hardest level in the pack | 91.4 | 93.8 |
+| Usable levels in the last 3,000 tries | 9% | 43% |
+
+Target curve 60 to 96, seed 7.
+<!-- /numbers:crate-cellar-hard -->
+
 ### Tube sorting: from "tap anything" to hard
 
 [`examples/paint-pour`](examples/paint-pour) is the pour-and-sort puzzle of
@@ -172,7 +192,9 @@ rates for three fixed players (60%, 80% and 95% of moves right).
 
 **The curve.** `ramp` climbs in a straight line; `sawtooth` drops by `drop`
 every `period` levels to give players a breather. Each slot gets the unused
-level closest to its target, scarce extremes first.
+level closest to its target, scarce extremes first. With `pack.evolve` set,
+levels changed from the same random level count as one family, and a pack
+takes at most one level from each.
 
 **Checks.** `pack.unsolvable`, `pack.ungraded`, `pack.duplicates` and
 `pack.outside_limits` must always be 0. Add your own bands on the curve fit
@@ -227,12 +249,13 @@ class MyPuzzle(Puzzle):
     def solved(self, state): ...                  # is this a win?
 
     # optional
+    def mutate(self, level, rng): ...             # the level with one small change, for pack.evolve
     def lost(self, state): ...                    # obviously unwinnable: a speed-up only
     def render(self, state): ...                  # rows of characters for the report
     def describe(self, move): ...                 # a move in words
 ```
 
-The shipped puzzles are between 55 and 110 lines each and make good starting
+The shipped puzzles are between 55 and 120 lines each and make good starting
 points: [crate pushing](examples/crate-cellar/puzzle.py),
 [tube sorting](examples/paint-pour/puzzle.py),
 [sliding tiles](examples/sliding-tiles/puzzle.py).
@@ -248,7 +271,6 @@ the new code differs.
 
 ## Roadmap
 
-- Search for hard levels by mutating good ones, for curves the random generator rarely reaches
 - A heuristic solver for levels larger than memory
 - Difficulty models fitted to recorded player attempts
 - Exporters for Unity ScriptableObjects and Godot resources

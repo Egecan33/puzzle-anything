@@ -24,7 +24,7 @@ jobs:
       - run: pytest -q
       - name: Level checks on the shipped packs
         run: |
-          for game in crate-cellar paint-pour sliding-tiles; do
+          for game in crate-cellar crate-cellar-hard paint-pour sliding-tiles; do
             pz verify examples/$game
             pz check examples/$game
           done

@@ -24,14 +24,14 @@ If the game is versus or its numbers (damage, costs, drop rates) are the questio
    - `start(level)`: the opening position. Keep fixed parts (walls, goals) on `self`; put only what changes in the state.
    - `moves(state)`, `apply(state, move)`, `solved(state)`: the rules. States must be hashable (tuples, frozensets); `apply` returns a new state.
    - `render(state)`: rows of characters; `legend` maps characters to `wall`, `floor`, `player`, `piece`, `goal`, `done`, `hazard` or a number 1-8.
-   - Optional `lost(state)`: obvious unwinnable positions, as a speed-up only. Optional `describe(move)`.
+   - Optional `lost(state)`: obvious unwinnable positions, as a speed-up only. Optional `describe(move)`. Optional `mutate(level, rng)`: a copy of the level with one small random change (swap two cells, move one piece), needed for `pack.evolve`.
 4. **Prove the model.** `pz verify levels/`. Fix every `fail` before going on. A `fits the solver` warning means levels are too large: shrink them or merge equivalent positions (sort interchangeable pieces in the state).
 5. **Agree the curve with the user** and write it in `puzzle.json`:
    - `vary`: values each parameter may take per level, e.g. `"crates": [1, 2, 3]`.
-   - `pack`: `levels`, `candidates` (random levels to try), `curve` with `from`, `to`, `shape` (`ramp` or `sawtooth` with `period` and `drop` for breather levels).
+   - `pack`: `levels`, `candidates` (random levels to try), `evolve` (mutated levels to try after the random ones, default 0), `curve` with `from`, `to`, `shape` (`ramp` or `sawtooth` with `period` and `drop` for breather levels).
    - `limits`: per-level `[low, high]` on `length`, `states`, `traps`, `difficulty`.
    - `bands`: pack tests, e.g. `"pack.curve_error.mean": [null, 3]`, `"level.1.clear.new": [0.6, null]`.
-6. **Generate.** `pz generate levels/` writes `levels.json` and a report. Read the first line: it says how much of the random output was unsolvable. If it reports too few usable levels, raise `pack.candidates` or widen `vary`; if the hard end of the curve is missed, the generator cannot make levels that hard yet, so add parameters that create them.
+6. **Generate.** `pz generate levels/` writes `levels.json` and a report. Read the first line: it says how much of the random output was unsolvable. If it reports too few usable levels, raise `pack.candidates` or widen `vary`; if one end of the curve is missed, write `mutate` and set `pack.evolve` (start with as many as `candidates`); if it is still missed, add parameters that create harder levels.
 7. **Check.** `pz check levels/` solves every level again from its data and exits 1 on failure. Run it after any hand edit to `levels.json` or to the rules, and add it to CI.
 8. **Report back** with the tool's numbers: unsolvable share of random levels, curve error, hardest and easiest level, and the report path (`levels/.puzzle/report.html`). `pz show levels/ 12 --play` prints one level's solution.
 

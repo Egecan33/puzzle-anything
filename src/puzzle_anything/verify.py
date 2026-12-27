@@ -6,7 +6,7 @@ import json
 import random
 from typing import Any
 
-from .pack import load_puzzle_class
+from .pack import has_mutate, load_puzzle_class
 from .puzzle import Puzzle
 from .solve import DEAD, explore
 
@@ -113,6 +113,26 @@ def verify(cfg: dict[str, Any], samples: int = 30) -> list[dict[str, str]]:
     except Exception as e:  # noqa: BLE001
         rows.append(_row("fail", "rules run", f"{type(e).__name__}: {e}"))
         return rows
+
+    # mutate, when there is one
+    if has_mutate(cls):
+        try:
+            for i, (puzzle, level) in enumerate(levels):
+                before = json.dumps(level)
+                child = puzzle.mutate(level, random.Random(f"mutate:{i}"))
+                if json.dumps(level) != before:
+                    raise ValueError("mutate changed the level it was given: return a new level instead")
+                if json.loads(json.dumps(child)) != child:
+                    raise ValueError("a mutated level must survive a JSON round trip: use lists, dicts, strings and numbers")
+                if puzzle.mutate(level, random.Random(f"mutate:{i}")) != child:
+                    raise ValueError("the same seed gave two different changes: use only the rng that is passed in")
+                state = cls(**puzzle.params).start(child)
+                hash(state)
+            rows.append(_row("ok", "mutate", f"{len(levels)} levels changed, originals left untouched"))
+        except Exception as e:  # noqa: BLE001
+            rows.append(_row("fail", "mutate", f"{type(e).__name__}: {e}"))
+    elif cfg["pack"]["evolve"]:
+        rows.append(_row("fail", "mutate", "pack.evolve is set but the puzzle has no mutate(level, rng) method"))
 
     # solvable in full, and `lost` tells the truth
     cap = cfg["grading"]["max_states"]
