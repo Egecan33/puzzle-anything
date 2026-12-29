@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Encore: a one-rule prototype</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="A small playable physics puzzle on a theatre stage. Fire balls to bring down the set; a shot that drops five pieces gives its ball back. Teal curtain, coral and mustard blocks. A cannon and tower knock-down game prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Figtree:wght@500;700&display=swap">
+<script type="importmap">{"imports":{"three":"./three.module.js","cannon-es":"./cannon-es.js"}}</script>
+<style>
+:root{color-scheme:dark;--night:#1d1030;--teal:#0f7f86;--coral:#ff6b57;--must:#ffc23d;--cream:#fff3dc}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--cream);font:500 16px/1.5 Figtree,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:700 17px/1 Figtree,system-ui,sans-serif;color:var(--night);background:var(--must);border:0;border-radius:14px;min-height:52px;padding:0 22px;cursor:pointer;box-shadow:0 4px 0 #b57a10}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #b57a10}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.quiet{background:#ffffff1f;color:var(--cream);box-shadow:none}
+h1,h2{font-family:Chango,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+#hud{position:fixed;inset:0;pointer-events:none;padding:max(12px,env(safe-area-inset-top)) 14px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;max-width:760px;margin:auto}
+.plate{background:#1d1030d9;border-radius:16px;padding:8px 14px;text-align:center;font-size:14px;line-height:1.2}
+.plate b{display:block;font:400 30px/1 Chango,Impact,sans-serif;color:var(--must);font-variant-numeric:tabular-nums}
+#left b{color:var(--cream)}
+#meter{display:flex;gap:6px;justify-content:center;margin-top:6px}
+#meter i{width:15px;height:15px;border-radius:50%;background:#ffffff2b}#meter i.on{background:var(--must)}
+#cry{position:fixed;left:0;right:0;top:19%;text-align:center;font:400 clamp(40px,13vw,84px)/1 Chango,Impact,sans-serif;color:var(--must);-webkit-text-stroke:2px var(--night);paint-order:stroke fill;pointer-events:none;opacity:0}
+#cry small{display:block;font:700 18px/1.4 Figtree,sans-serif;color:var(--cream);-webkit-text-stroke:0}
+#cry.go{animation:cry 1.5s}@keyframes cry{0%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1.08)}20%,75%{opacity:1;transform:none}100%{opacity:0}}
+#menu{position:fixed;right:14px;bottom:max(14px,env(safe-area-inset-bottom));}
+#panel{position:fixed;inset:0;overflow:auto;display:grid;place-items:end center;padding:16px 16px max(18px,env(safe-area-inset-bottom));background:linear-gradient(#1d103000 5%,#1d1030e8 55%)}
+[hidden]{display:none!important}
+.card{width:min(100%,560px)}
+.card h1{font-size:clamp(48px,16vw,84px);color:var(--must)}.card h2{font-size:34px;color:var(--must)}
+.card p{margin:10px 0}.row{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 8px}
+.note{font-size:14px;opacity:.85}a{color:var(--must)}
+label{display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer}
+input{appearance:none;width:54px;height:30px;border-radius:99px;background:#ffffff33;position:relative;margin:0;flex:none;cursor:pointer}
+input::after{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--cream);transition:left .12s}
+input:checked{background:var(--teal)}input:checked::after{left:28px}
+.bar{display:grid;grid-template-columns:9.2em 1fr 3em;gap:10px;align-items:center;font-size:15px;margin:7px 0}
+.bar i{height:18px;border-radius:5px;background:var(--teal);display:block}.bar.e i{background:var(--must)}
+@media(prefers-reduced-motion:reduce){#cry.go{animation-timing-function:steps(1)}}
+</style></head><body>
+<canvas id="c" aria-label="Stage. Tap a piece to fire at it."></canvas>
+<div id="hud" hidden><div class="plate" id="balls">Balls<b>0</b></div>
+<div class="plate" id="rule"><span>This shot</span><div id="meter"></div></div>
+<div class="plate" id="left">Pieces left<b>0</b></div></div>
+<div id="cry" aria-live="polite"></div>
+<div id="menu" hidden><button class="quiet" id="pause">Menu</button></div>
+<div id="panel"><div class="card" id="card"></div></div>
+<script type="module" src="game.js"></script>
+</body></html>

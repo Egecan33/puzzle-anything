@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Departures: a one-rule prototype</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="A small playable goods-sorting puzzle at a pink railway station. Put three of a kind on one shelf; trains wait for goods and leave on their own time, so a slow player loses a train and not the level. A shelf sort, triple match prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Outfit:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2a1a4a;--pink:#ff9ec0;--blue:#2447d8;--red:#e2321b;--paper:#fff7fb}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--pink);color:var(--ink);font:500 16px/1.45 Outfit,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#app{height:100dvh;max-width:560px;margin:auto;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 0 max(8px,env(safe-area-inset-bottom));position:relative}
+h1,h2{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.02;margin:0}
+button{font:700 17px/1 Outfit,system-ui,sans-serif;min-height:50px;padding:0 20px;border-radius:12px;border:0;background:var(--red);color:#fff;cursor:pointer}
+button:active{transform:scale(.97)}button:focus-visible,a:focus-visible,input:focus-visible,.slot:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.alt{background:#fff;color:var(--ink)}button:disabled{opacity:.5}
+#head{display:flex;justify-content:space-between;align-items:center;padding:0 14px;min-height:44px;gap:10px}
+#head h2{font-size:22px}#head p{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+#station{position:relative;height:150px;flex:none;overflow:hidden;background:linear-gradient(#ffc4d9 0 76%,var(--ink) 76% 79%,#c96a92 79%)}
+#hills{position:absolute;inset:auto 0 24% 0;height:62px}
+#train{position:absolute;left:10px;bottom:24px;display:flex;align-items:flex-end;gap:5px;will-change:transform}
+.wag{width:78px;height:66px;background:var(--blue);border-radius:9px 9px 4px 4px;position:relative;display:grid;place-items:center;border:2px solid var(--ink)}
+.wag::after,.loco::after{content:"";position:absolute;left:9px;right:9px;bottom:-11px;height:15px;background:radial-gradient(circle at 8px 7px,#fff 0 2.5px,var(--ink) 3px 7px,#0000 7.5px) 0 0/calc(100% - 16px) 15px repeat-x}
+.wag span{background:#fff;border-radius:7px;display:grid;place-items:center;width:52px;height:52px;border:2px solid var(--ink)}
+.wag.full{background:#17a673}.wag.full span{background:#d5ffe9}
+.loco{width:86px;height:80px;position:relative}
+#wait{position:absolute;left:14px;right:14px;top:8px;display:flex;gap:10px;align-items:center;font-weight:700;font-variant-numeric:tabular-nums}
+#bar{flex:1;height:14px;border-radius:9px;background:#fff;border:2px solid var(--ink);overflow:hidden}#bar i{display:block;height:100%;background:var(--blue);transform-origin:left}
+#bar.low i{background:var(--red)}
+#board{flex:1;display:grid;gap:8px;padding:10px;align-content:center;min-height:0}
+.shelf{background:var(--paper);border:2px solid var(--ink);border-bottom-width:8px;border-radius:9px 9px 5px 5px;display:grid;grid-template-columns:repeat(3,1fr);position:relative;height:100%;max-height:118px;min-height:62px;align-items:end;cursor:pointer}
+.slot{height:100%;display:flex;align-items:flex-end;justify-content:center;position:relative;border-radius:8px;touch-action:none}
+.slot svg{width:96%;max-width:52px;height:auto;max-height:92%;display:block;pointer-events:none;position:relative}
+.back{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);align-items:end;pointer-events:none;opacity:.2;transform:translate(5px,-9px) scale(.86)}.back svg{width:80%;max-width:42px;margin:auto;display:block;filter:brightness(.2)}
+.slot.sel{background:#ffd3e3}.slot.sel svg{transform:translateY(-7px) scale(1.1)}
+.pop{animation:pop .32s}@keyframes pop{0%{transform:none}40%{transform:scale(1.06)}100%{transform:none}}
+.more{position:absolute;right:4px;top:2px;font-size:13px;font-weight:700;opacity:.6}
+#tools{display:flex;gap:8px;padding:0 10px}#tools button{flex:1;padding:0 8px}
+#ghost,.fly{position:fixed;z-index:9;pointer-events:none;width:48px;margin:-44px 0 0 -24px}
+.fly{transition:transform .45s cubic-bezier(.5,0,.4,1);margin:0}
+#panel{position:absolute;inset:0;z-index:10;background:var(--pink);overflow:auto;display:flex;flex-direction:column;justify-content:flex-end;padding:18px 18px max(20px,env(safe-area-inset-bottom))}
+#panel h1{font-size:clamp(50px,15vw,76px);color:var(--blue)}#panel h2{font-size:38px;color:var(--blue)}#panel p{margin:10px 0;max-width:60ch}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 6px}.note{font-size:14px}a{color:var(--blue);font-weight:700}
+#poster{flex:1;min-height:150px;margin:-18px -18px 16px;background:#ffc4d9;position:relative;overflow:hidden}
+#poster .t{position:absolute;bottom:22px;left:50%;transform:translateX(-50%) scale(1.25);transform-origin:bottom;display:flex;gap:5px;align-items:flex-end}
+#poster::after{content:"";position:absolute;inset:auto 0 0;height:12px;background:var(--ink)}
+label{display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer}
+input{appearance:none;width:54px;height:30px;border-radius:99px;background:#fff;border:2px solid var(--ink);position:relative;margin:0;flex:none}input::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--ink)}input:checked{background:#8fb0ff}input:checked::after{left:27px}
+.cmp{display:grid;grid-template-columns:9.5em 1fr 3em;gap:8px;align-items:center;font-size:15px;margin:6px 0}.cmp i{height:18px;border-radius:4px;background:var(--ink)}.cmp.e i{background:var(--red)}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}.fly{transition:none}}
+</style></head><body>
+<div id="app">
+<div id="head"><h2 id="name"></h2><p id="score"></p></div>
+<div id="station"><svg id="hills" viewBox="0 0 560 62" preserveAspectRatio="none"><path d="M0 62V38C70 4 130 6 190 36C250 0 330 0 390 34C450 10 510 14 560 34V62Z" fill="#ff7fab"/><path d="M0 62V52C90 30 170 34 260 52C350 28 470 32 560 50V62Z" fill="#f0598f"/></svg>
+<div id="wait"><span id="lab"></span><div id="bar"><i></i></div></div><div id="train"></div></div>
+<div id="board"></div>
+<div id="tools"><button class="alt" id="undo">Undo</button><button id="hold">Hold the train</button><button class="alt" id="menu">Menu</button></div>
+<div id="panel"></div></div>
+<script type="module" src="game.js"></script></body></html>

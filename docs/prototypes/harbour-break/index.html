@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Harbour Break: a one-rule prototype</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="A small playable sea game: sail out, draw a wake, come home to claim land. The ad break waits until the boat is back on its own land. A territory capture io game prototype about when to show a break.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light;--deep:#073b4c;--sea:#17c3ce;--you:#ff5d73;--sun:#ffe45c;--foam:#f3ffff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--sea);color:var(--deep);font:500 17px/1.4 "Baloo 2",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+h1,h2{font-weight:800;line-height:.95;margin:0;letter-spacing:-.01em}
+button{font:700 18px/1 "Baloo 2",system-ui,sans-serif;min-height:52px;padding:4px 22px 0;border:0;border-radius:99px;background:var(--deep);color:var(--foam);cursor:pointer}button:active{transform:scale(.97)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}.alt{background:#ffffffb8;color:var(--deep)}
+#hud{position:fixed;inset:0 0 auto;max-width:640px;margin:auto;padding:max(12px,env(safe-area-inset-top)) 14px 0;pointer-events:none;display:grid;gap:8px}
+#goal{height:34px;border-radius:99px;background:var(--deep);position:relative;overflow:hidden;color:#fff;font-weight:800;display:grid;place-items:center}
+#goal i{position:absolute;inset:4px auto 4px 4px;border-radius:99px;background:var(--you);min-width:26px}#goal span{position:relative;padding-top:3px;font-variant-numeric:tabular-nums}
+#chip{justify-self:center;background:var(--foam);border-radius:99px;padding:6px 16px 3px;font-weight:700;font-variant-numeric:tabular-nums}#chip.due{background:var(--sun)}
+#menu{position:fixed;right:14px;bottom:max(14px,env(safe-area-inset-bottom))}
+#say{position:fixed;left:0;right:0;top:27%;text-align:center;font:800 clamp(34px,10vw,60px)/1 "Baloo 2",sans-serif;color:#fff;-webkit-text-stroke:6px var(--deep);paint-order:stroke fill;pointer-events:none;opacity:0}#say.go{animation:s 1.4s}@keyframes s{0%{opacity:0;transform:translateY(16px)}12%,75%{opacity:1;transform:none}100%{opacity:0}}
+#panel,#ad{position:fixed;inset:0;overflow:auto;display:grid;place-items:end center;padding:16px 18px max(20px,env(safe-area-inset-bottom));background:linear-gradient(#17c3ce00,#17c3cef2 42%)}
+#panel.full{background:#17c3ced9;place-items:center}.card{width:min(100%,560px)}.card h1{font-size:clamp(58px,18vw,96px)}.card h2{font-size:42px}.card p{margin:10px 0}.row{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 8px}.note{font-size:15px}a{color:inherit;font-weight:700}
+#ad{place-items:center;background:#073b4ccc}#ad .box{width:min(100%,340px);background:var(--sun);border-radius:26px;padding:26px 24px;text-align:center}#ad h2{font-size:34px}#ad .t{height:12px;border-radius:9px;background:#073b4c33;overflow:hidden;margin-top:14px}#ad .t i{display:block;height:100%;background:var(--deep);transform-origin:left}
+label{display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer}input{appearance:none;width:56px;height:32px;border-radius:99px;background:#ffffffa0;position:relative;margin:0;flex:none}input::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--deep)}input:checked{background:var(--sun)}input:checked::after{left:28px}
+.cmp{display:grid;grid-template-columns:7.5em 1fr 2.8em;gap:8px;align-items:center;font-weight:700;margin:4px 0}.cmp i{height:20px;border-radius:5px;background:var(--deep)}.cmp.e i{background:var(--you);min-width:3px}
+</style></head><body>
+<canvas id="c" aria-label="The sea. Drag to steer."></canvas>
+<div id="hud" hidden><div id="goal"><i></i><span></span></div><div id="chip"></div></div>
+<div id="say" aria-live="polite"></div><button class="alt" id="menu" hidden>Menu</button>
+<div id="ad" hidden><div class="box"><h2>An ad plays here</h2><p id="adtext"></p><div class="t"><i></i></div></div></div>
+<div id="panel"><div class="card" id="card"></div></div>
+<script type="module" src="game.js"></script></body></html>
