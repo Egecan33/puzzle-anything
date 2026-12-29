@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Second Bloom: a one-rule prototype</title><link rel="icon" href="data:,">
+<meta name="description" content="A small nectar sorting puzzle in a greenhouse. Get stuck once and the level runs back to the last moment it could still be solved.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@700;800&family=Rubik:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light;--ink:#123c2a;--leaf:#2f8f4e;--pale:#dcefbd;--red:#e0402f;--paper:#f7fbe9}*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--pale);color:var(--ink);font:400 16px/1.45 Rubik,system-ui,sans-serif;user-select:none;-webkit-user-select:none}canvas{position:fixed;inset:0;width:100%;height:100%}
+h1,h2{font-family:Grandstander,system-ui,sans-serif;font-weight:800;line-height:.95;margin:0}button{font:600 17px/1 Rubik,system-ui,sans-serif;min-height:50px;padding:0 20px;border:0;border-radius:16px;background:var(--ink);color:var(--paper);cursor:pointer}button:active{transform:scale(.97)}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:3px}.alt{background:#ffffffc9;color:var(--ink)}
+#top{position:fixed;inset:max(56px,env(safe-area-inset-top)) 16px auto;max-width:620px;margin:auto;display:flex;justify-content:space-between;align-items:baseline;font:700 22px/1 Grandstander,sans-serif;pointer-events:none}#chip{font:600 15px/1 Rubik,sans-serif;background:var(--paper);padding:9px 14px;border-radius:99px}#chip.used{opacity:.6}
+#bar{position:fixed;inset:auto 16px max(16px,env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}#say{position:fixed;left:16px;right:16px;top:106px;text-align:center;font:800 clamp(26px,7.4vw,40px)/1.05 Grandstander,sans-serif;color:var(--red);pointer-events:none;transition:opacity .3s;opacity:0}#say.on{opacity:1}
+#panel{position:fixed;inset:0;overflow:auto;display:grid;place-items:end center;padding:18px 18px max(22px,env(safe-area-inset-bottom));background:linear-gradient(#dcefbd00,#dcefbdf5 40%)}#panel.full{place-items:center;background:#dcefbdf2}.card{width:min(100%,560px)}.card h1{font-size:clamp(58px,17.5vw,96px);color:var(--red)}.card h2{font-size:38px;color:var(--red)}.card p{margin:11px 0}.row{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 8px}.note{font-size:14px}a{color:inherit;font-weight:600}
+label{display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer}input{appearance:none;width:54px;height:32px;border-radius:99px;background:#fff;position:relative;margin:0;flex:none}input::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--ink)}input:checked{background:#8fcf5a}input:checked::after{left:26px}
+.cmp{display:grid;grid-template-columns:9.4em 1fr 2.8em;gap:8px;align-items:center;font-weight:600;margin:5px 0}.cmp i{height:20px;border-radius:5px;background:var(--leaf)}.cmp.e i{background:var(--red)}
+</style></head><body><canvas id="c" aria-label="Vases of nectar. Tap one, then tap where to pour."></canvas>
+<div id="top" hidden><span id="lv"></span><span id="chip"></span></div><div id="say" aria-live="polite"></div>
+<div id="bar" hidden><button class="alt" id="stuck">I’m stuck</button><button class="alt" id="menu">Menu</button></div>
+<div id="panel"><div class="card" id="card"></div></div><script type="module" src="game.js"></script></body></html>
